@@ -28,7 +28,7 @@ pub const FILES_CHANGED: &str = "files-changed";
 /// desktop widget) without polling: the database reports each write to the
 /// files or shelves tables, and a moment after a burst of them one
 /// `files-changed` event (source "app") goes out.
-pub fn announce_changes(app: &AppHandle, conn: &rusqlite::Connection) {
+pub fn announce_changes(app: &AppHandle, conn: &mut rusqlite::Connection) {
     use std::sync::atomic::{AtomicBool, Ordering};
     static PENDING: AtomicBool = AtomicBool::new(false);
     let app = app.clone();

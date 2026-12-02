@@ -135,7 +135,7 @@ pub fn run() {
                 tauri::VERSION
             );
             let language = i18n::system_language();
-            let conn = db::open(&data_dir.join("stash.db"), language)?;
+            let mut conn = db::open(&data_dir.join("stash.db"), language)?;
             if let Some(old) = state::old_data_dir().filter(|old| *old != data_dir) {
                 match db::rebase_paths(&conn, &old, &data_dir) {
                     Ok(0) => {}
@@ -152,7 +152,7 @@ pub fn run() {
                 db::ensure_kind_shelf(&conn, "pocket", name, icon, color)?;
             }
             let settings = db::get_settings(&conn, language)?;
-            services::announce_changes(app.handle(), &conn);
+            services::announce_changes(app.handle(), &mut conn);
             app.manage(AppState::new(conn, data_dir.clone(), language));
 
             let handle = app.handle();
