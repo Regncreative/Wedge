@@ -38,7 +38,7 @@ sys-locale = "0.3"
 zip = { version = "4", default-features = false, features = ["deflate"] }
 pdf-extract = "0.12"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif", "bmp", "tiff"] }
-notify = "8"
+notify = "9"
 qrcode = { version = "0.14", default-features = false, features = ["svg"] }
 tiny_http = "0.12"
 webp = { version = "0.3", default-features = false }
