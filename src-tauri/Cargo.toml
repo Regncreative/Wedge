@@ -39,7 +39,7 @@ zip = { version = "4", default-features = false, features = ["deflate"] }
 pdf-extract = "0.12"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif", "bmp", "tiff"] }
 notify = "8"
-qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+qrcode = { version = "0.15", default-features = false, features = ["svg"] }
 tiny_http = "0.12"
 webp = { version = "0.3", default-features = false }
 trash = "5"
