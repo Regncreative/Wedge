@@ -211,7 +211,7 @@ export const pt: Messages = {
   missingFiles: 'Arquivos ausentes',
   cleanUp: 'Limpar',
   logsFolder: 'Pasta de logs',
-  edgeAutoHide: 'Ocultar quando sem uso',
+  edgeAutoHide: 'Ocultar quando não estiver em uso',
   edgeAutoHideHint:
     'Nada fica na borda; as abas aparecem quando o mouse toca nela ou ao começar a arrastar',
   edgeTabDetails: 'Detalhes nas abas',

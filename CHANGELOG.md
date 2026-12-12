@@ -48,7 +48,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Drag a link or some selected text from a browser or another app onto a tab: it's kept as a shortcut or a note, the way Ctrl+V keeps it. Links are named after their title.
 - Quit Wedge from Settings → More, for when the tray icon is hidden under the taskbar's ^ arrow.
 - Russian, by [@alkidnn](https://github.com/alkidnn): Wedge speaks Russian on Russian Windows, including the tray menu, notifications, the phone page and File Explorer's entry.
-- French, Spanish, German, Portuguese (Brazil), Italian, Polish and Japanese, picked the same way from Windows' language. Corrections from native speakers are welcome.
+- French, Spanish, German, Portuguese (Brazil), Italian (checked by [@TyKolt](https://github.com/TyKolt)), Polish and Japanese, picked the same way from Windows' language. Corrections from native speakers are welcome.
 
 ### Changed
 - Settings are split into four tabs (Appearance, Behavior, Automation, More), each fitting on one screen. Where the shelves sit is picked on a small picture of the screen, the rule form opens only when you add a rule, and every button says what it does. Shared shelves are managed from the shelf's own menu, as before.
