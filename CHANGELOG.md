@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [2.1.5] - 2026-12-16
+
 ### Added
 - "Paste" in a shelf's menu, for those who'd rather use the mouse than Ctrl+V: right-click a tab, or the empty part of an open shelf ([#60](https://github.com/Regncreative/Wedge/issues/60)).
 - Esc puts away tabs that came out because the mouse touched the edge, even while another app has the keyboard; the key still reaches that app ([#61](https://github.com/Regncreative/Wedge/issues/61)). For two seconds after, touching the edge leaves them in.
@@ -170,7 +172,8 @@ Stash is now **Wedge**: the same app with a new name and logo, rebuilt on Tauri 
 ## [1.0.0] - 2026-07-24
 - Initial release: tray file shelf with shelves, drag and drop, search, and global hotkey.
 
-[Unreleased]: https://github.com/Regncreative/Wedge/compare/v2.1.4...HEAD
+[Unreleased]: https://github.com/Regncreative/Wedge/compare/v2.1.5...HEAD
+[2.1.5]: https://github.com/Regncreative/Wedge/compare/v2.1.4...v2.1.5
 [2.1.4]: https://github.com/Regncreative/Wedge/compare/v2.1.3...v2.1.4
 [2.1.3]: https://github.com/Regncreative/Wedge/compare/v2.1.2...v2.1.3
 [2.1.2]: https://github.com/Regncreative/Wedge/compare/v2.1.1...v2.1.2

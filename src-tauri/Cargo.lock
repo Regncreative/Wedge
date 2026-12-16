@@ -5843,7 +5843,7 @@ dependencies = [
 
 [[package]]
 name = "wedge"
-version = "2.1.4"
+version = "2.1.5"
 dependencies = [
  "base64 0.23.1",
  "image",

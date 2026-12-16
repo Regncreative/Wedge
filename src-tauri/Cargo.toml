@@ -1,6 +1,6 @@
 [package]
 name = "wedge"
-version = "2.1.4"
+version = "2.1.5"
 description = "A file shelf on the edge of your screen"
 authors = ["Regncreative"]
 license = "MIT"
