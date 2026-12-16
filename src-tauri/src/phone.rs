@@ -148,7 +148,7 @@ fn page(lang: Language) -> String {
         Language::It => (
             "Invia a Wedge",
             "Scegli i file",
-            "Invio…",
+            "Invio in corso…",
             "Inviato ✓",
             "Non riuscito",
         ),
@@ -172,7 +172,7 @@ fn page(lang: Language) -> String {
 <title>{title}</title><style>
 body{{font-family:system-ui,sans-serif;margin:0;padding:24px;background:#0f172a;color:#f1f5f9}}
 h1{{font-size:22px;margin:8px 0 20px}}label{{display:block;padding:18px;border-radius:14px;background:#2563eb;text-align:center;font-weight:600;font-size:17px}}
-input{{display:none}}ul{{list-style:none;padding:0;margin-top:20px}}li{{padding:10px 0;border-bottom:1px solid #334155;display:flex;justify-content:space-between;gap:12px;word-break:break-all}}
+input{{display:none}}ul{{list-style:none;padding:0;margin-top:20px}}li{{padding:10px 0;border-bottom:1px solid #334155;display:flex;justify-content:space-between;gap:12px;word-break:break-all}}li span{{flex:none;white-space:nowrap}}
 </style></head><body><h1>{title}</h1><label>{pick}<input id="f" type="file" multiple></label><ul id="l"></ul>
 <script>
 const f=document.getElementById('f'),l=document.getElementById('l');

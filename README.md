@@ -81,7 +81,7 @@ It is small and quiet: a 5 MB installer, the WebView2 engine that comes with Win
 - **Keyboard friendly**: move, open, pin and remove without the mouse ([shortcuts](docs/FAQ.md#keyboard-shortcuts))
 - **Global shortcut**: open the drawer with `Ctrl+Shift+Space` (customizable)
 - **Steps aside** while a game, a video or a presentation runs full screen
-- **10 languages**, following Windows: English, Turkish, Russian (by [@alkidnn](https://github.com/alkidnn)), French, Spanish, German, Portuguese (Brazil), Italian, Polish and Japanese
+- **10 languages**, following Windows: English, Turkish, Russian (by [@alkidnn](https://github.com/alkidnn)), French, Spanish, German, Portuguese (Brazil), Italian (checked by [@TyKolt](https://github.com/TyKolt)), Polish and Japanese
 - **Signed updates** from GitHub Releases, with an opt-in beta channel
 - **Export / import**: move your shelves and settings to another PC
 - **Missing-file awareness**: deleted or moved files show as unavailable until you clear them

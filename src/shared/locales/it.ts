@@ -54,12 +54,12 @@ export const it: Messages = {
   searchMeta: (n) => `${n} ${pl(n, 'RISULTATO', 'RISULTATI')} IN TUTTI GLI SCAFFALI`,
   keepOpen: 'Tieni aperto',
   pocketHint: 'Raccogli file da cartelle diverse, poi trascinali fuori tutti insieme',
-  pocketBundle: (n) => `Trascina tutti i ${n} file`,
+  pocketBundle: (n) => `Trascina tutti e ${n} i file`,
   pocketBundleHint: 'La tasca si svuota quando li rilasci da qualche parte',
   pocketEmptyTitle: 'La tasca è vuota',
   pocketEmptyHint:
-    'Inizia a trascinare un file e rilascialo sulla linguetta Tasca sul bordo dello schermo. Poi trascina fuori in un colpo solo tutto quello che hai raccolto.',
-  pocketLeft: (n) => `${n} ${pl(n, 'file ha lasciato', 'file hanno lasciato')} la tasca`,
+    'Inizia a trascinare un file e rilascialo sulla Tasca, sul bordo dello schermo. Poi trascina fuori in un colpo solo tutto quello che hai raccolto.',
+  pocketLeft: (n) => `${n} ${pl(n, 'file uscito', 'file usciti')} dalla tasca`,
   emptyEdgeHint:
     'Inizia a trascinare un file e rilascialo su questa linguetta sul bordo dello schermo, oppure incolla con Ctrl+V. I file restano dove sono.',
   sharedChip: 'Cartella condivisa',
@@ -69,13 +69,13 @@ export const it: Messages = {
   dropTo: (s) => `Rilascia su ${s}`,
   filesAdded: (n, s) => `${n} ${pl(n, 'file aggiunto', 'file aggiunti')} · ${s}`,
   alreadyOnShelf: 'Già su questo scaffale',
-  copying: 'Copia nella cartella condivisa…',
+  copying: 'Copia in corso nella cartella condivisa…',
 
   emptyTitle: 'Questo scaffale è vuoto',
   emptyHint:
     'Trascina qui i file o incollali con Ctrl+V. I file restano dove sono; Wedge ricorda solo dove si trovano.',
   emptySharedHint:
-    'I file che rilasci qui vengono copiati nella cartella condivisa, così tutti quelli con cui è condivisa li vedono.',
+    'I file che rilasci qui vengono copiati nella cartella condivisa, così li vede chiunque vi abbia accesso.',
   emptyAllTitle: 'Ancora nessun file',
   noMatch: 'Nessun file corrispondente',
   trySearch: 'Prova un’altra parola. La ricerca guarda anche dentro i file.',
@@ -84,7 +84,7 @@ export const it: Messages = {
   fileNotFound: 'File non trovato',
   pin: 'Fissa',
   pinned: 'Fissato',
-  unpin: 'Sblocca',
+  unpin: 'Non fissare più',
   open: 'Apri',
   preview: 'Anteprima',
   reveal: 'Mostra in Esplora file',
@@ -95,9 +95,9 @@ export const it: Messages = {
   removeSelectedConfirm: (n) =>
     `Rimuovere ${n} file dallo scaffale? I file sul disco non vengono toccati.`,
   removeSharedConfirm: (name) =>
-    `Eliminare “${name}” dalla cartella condivisa? Sparisce per tutti quelli con cui la cartella è condivisa; il file finisce nel Cestino.`,
+    `Eliminare “${name}” dalla cartella condivisa? Sparisce per chiunque vi abbia accesso; il file finisce nel Cestino.`,
   removeSharedManyConfirm: (n) =>
-    `Eliminare ${n} file dalla cartella condivisa? Spariscono per tutti quelli con cui la cartella è condivisa; i file finiscono nel Cestino.`,
+    `Eliminare ${n} file dalla cartella condivisa? Spariscono per chiunque vi abbia accesso; i file finiscono nel Cestino.`,
   removedKept: 'Rimosso dallo scaffale (il file resta sul disco)',
   removedMany: (n) => `${n} file rimossi`,
   recycled: (n) => `${n} ${pl(n, 'file spostato', 'file spostati')} nel Cestino`,
@@ -149,7 +149,7 @@ export const it: Messages = {
 
   renameShelf: 'Rinomina',
   renameShelfHint: 'Scrivi un nuovo nome per lo scaffale.',
-  expiryOff: 'Conserva',
+  expiryOff: 'Non svuotare mai',
   expiry24h: 'Svuota dopo 24 ore',
   expiry7d: 'Svuota dopo 7 giorni',
   expiry30d: 'Svuota dopo 30 giorni',
@@ -173,7 +173,7 @@ export const it: Messages = {
   sharedHowRemove:
     'Rimuovere un file dallo scaffale lo elimina dalla cartella (finisce nel Cestino).',
   sharedHowFriend:
-    'Drive diversi vanno benissimo: condividi la cartella in Drive; il tuo amico ci fa clic destro in “Condivisi con me”, sceglie “Aggiungi scorciatoia a Drive” e seleziona la stessa cartella nel suo Wedge.',
+    'Drive diversi vanno benissimo: condividi la cartella in Drive; il tuo amico la trova in “Condivisi con me”, ci fa clic con il tasto destro, sceglie “Aggiungi scorciatoia a Drive” e seleziona la stessa cartella nel suo Wedge.',
   sharedHowPrivate: 'Le tue note, i tag e i file fissati restano su questo PC.',
   chooseFolder: 'Scegli cartella',
   sharedCreated: (name) => `Lo scaffale condiviso “${name}” è pronto`,
@@ -202,7 +202,7 @@ export const it: Messages = {
   updatesSection: 'Aggiornamenti',
   settingsLook: 'Aspetto',
   settingsUse: 'Utilizzo',
-  settingsAuto: 'Automatico',
+  settingsAuto: 'Automazioni',
   settingsMore: 'Altro',
   windowsSection: 'Windows',
   edgeTabs: 'Linguette sul bordo',
@@ -210,7 +210,7 @@ export const it: Messages = {
     'Se disattivate, il cassetto si apre solo dall’icona nell’area di notifica e con la scorciatoia',
   backup: 'Backup',
   missingFiles: 'File mancanti',
-  cleanUp: 'Pulisci',
+  cleanUp: 'Rimuovi',
   logsFolder: 'Cartella dei log',
   edgeAutoHide: 'Nascondi quando non servono',
   edgeAutoHideHint:
@@ -227,7 +227,7 @@ export const it: Messages = {
   notifications: 'Notifiche',
   notificationsHint: 'Avvisami dei file che arrivano mentre il cassetto è chiuso',
   fileSort: 'Ordina per',
-  sortAdded: 'Aggiunta',
+  sortAdded: 'Data di aggiunta',
   sortName: 'Nome',
   sortRecent: 'Aperti di recente',
   sortSize: 'Dimensione',
@@ -269,17 +269,18 @@ export const it: Messages = {
   sourceClipboard: 'Incollato (Ctrl+V)',
   addRule: 'Aggiungi regola',
   noRules: 'Ancora nessuna regola',
-  clearMissing: 'Pulisci i file mancanti',
+  clearMissing: 'Rimuovi i file mancanti',
   clearMissingHint: 'Rimuove dagli scaffali i file che non esistono più sul disco',
   clearMissingConfirm: (n) =>
-    `Rimuovere ${n} file mancanti dai tuoi scaffali? I file sul disco non vengono toccati.`,
+    `Rimuovere ${n} ${pl(n, 'file mancante', 'file mancanti')} dai tuoi scaffali? I file sul disco non vengono toccati.`,
   clearMissingDone: (n) => `${n} ${pl(n, 'file mancante rimosso', 'file mancanti rimossi')}`,
   clearMissingNone: 'Nessun file mancante',
   exportData: 'Esporta',
   importData: 'Importa',
   dataHint: 'Salva scaffali e impostazioni in un file, o ripristinali su un altro PC',
   exportDone: 'Scaffali esportati',
-  importDone: (s, f) => `${f} file importati in ${s} scaffali`,
+  importDone: (s, f) =>
+    `${f} ${pl(f, 'file importato', 'file importati')} in ${s} ${pl(s, 'scaffale', 'scaffali')}`,
   importFailed: 'Impossibile leggere quel file',
   openLogsHint: 'Allega main.log quando segnali un bug',
   betaUpdates: 'Ricevi le versioni beta',
@@ -287,11 +288,11 @@ export const it: Messages = {
   checkUpdates: 'Controlla aggiornamenti',
   installAndRestart: 'Installa e riavvia',
   currentVersion: (v) => `Versione ${v}`,
-  updateChecking: 'Controllo…',
+  updateChecking: 'Controllo in corso…',
   updateAvailable: (v) => `Download di ${v}…`,
   updateDownloading: (n) => `Download dell’aggiornamento… ${n}%`,
   updateReady: (v) => `${v} è pronta; si installa al riavvio di Wedge`,
-  updateLatest: 'Sei aggiornato',
+  updateLatest: 'Wedge è aggiornato',
   updateDev: 'Gli aggiornamenti funzionano solo nell’app installata',
   updateStore: 'Gli aggiornamenti arrivano da Microsoft Store',
   updateError: 'Aggiornamento non riuscito',
@@ -299,7 +300,7 @@ export const it: Messages = {
     'Puoi scaricare l’ultimo programma di installazione dalla pagina delle versioni.',
   downloadManually: 'Apri la pagina delle versioni',
 
-  welcomeTitle: 'Benvenuto in Wedge',
+  welcomeTitle: 'Ti diamo il benvenuto in Wedge',
   welcomeSubtitle:
     'I tuoi scaffali stanno sul bordo dello schermo: raccogli file, ritrovali e trascinali dove servono.',
   welcomeDropTitle: 'Trascina verso il bordo',
@@ -310,7 +311,7 @@ export const it: Messages = {
     'Fai clic su una linguetta sul bordo e il suo scaffale si apre come un cassetto. Da lì trascina i file in qualsiasi app.',
   welcomeDragTitle: 'Usa la tasca',
   welcomeDragBody:
-    'Raccogli file da cartelle diverse nella linguetta Tasca, poi trascinali fuori tutti in una volta.',
+    'Raccogli nella Tasca file da cartelle diverse, poi trascinali fuori tutti in una volta.',
   welcomeHotkeyTitle: 'Aprilo da dove vuoi',
   welcomeHotkeyBody: (k) => `Premi ${k} per aprire o chiudere il pannello.`,
   welcomeChoices: 'Con Windows',

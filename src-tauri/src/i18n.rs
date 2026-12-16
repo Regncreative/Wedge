@@ -443,7 +443,7 @@ pub fn up_to_date(lang: Language, v: &str) -> String {
         Language::Es => format!("Estás al día ({v})"),
         Language::De => format!("Du bist auf dem neuesten Stand ({v})"),
         Language::Pt => format!("Você está com a versão mais recente ({v})"),
-        Language::It => format!("Sei aggiornato ({v})"),
+        Language::It => format!("Wedge è aggiornato ({v})"),
         Language::Pl => format!("Masz najnowszą wersję ({v})"),
         Language::Ja => format!("最新の状態です（{v}）"),
     }
