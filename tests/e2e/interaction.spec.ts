@@ -266,6 +266,54 @@ test('on a border between two displays, waits for the cursor to stay before comi
   await expect.poll(mode).toBe('idle')
 })
 
+test('Esc puts hover tabs away, and right after a hover has to stay', async () => {
+  const { page } = stash
+  await page.locator('.tabs').waitFor()
+  const mode = () => page.evaluate(async () => (await window.stash.edgeState()).mode)
+  await page.mouse.move(-20, -20)
+  await page.evaluate(() => window.stash.edgeMode('idle'))
+  await expect.poll(mode).toBe('idle')
+  const box = (await page.locator('.tabs').boundingBox())!
+  const edge = await page.evaluate(() => innerWidth - 1)
+  const y = box.y + box.height / 2
+  const away = () => page.mouse.move(-20, -20)
+  const touch = () => page.mouse.move(edge, y)
+
+  await touch()
+  await expect.poll(mode).toBe('peek')
+  // Esc: the backend watches the key while the tabs are out for a hover.
+  await page.evaluate(() =>
+    (
+      window as unknown as {
+        __TAURI_INTERNALS__: { invoke: (cmd: string, args: unknown) => Promise<unknown> }
+      }
+    ).__TAURI_INTERNALS__.invoke('plugin:event|emit', { event: 'edge-dismissed', payload: null })
+  )
+  await expect.poll(mode).toBe('idle')
+  // Touching the edge again at once leaves them in.
+  await away()
+  await touch()
+  await page.waitForTimeout(800)
+  expect(await mode()).toBe('idle')
+
+  // A while later a hover brings them out again; once they tuck in, a quick
+  // touch right after leaves them in, and resting brings them out.
+  await away()
+  await page.waitForTimeout(1500)
+  await touch()
+  await expect.poll(mode).toBe('peek')
+  await away()
+  await expect.poll(mode).toBe('idle')
+  await touch()
+  await away()
+  await page.waitForTimeout(700)
+  expect(await mode()).toBe('idle')
+  await touch()
+  await expect.poll(mode).toBe('peek')
+  await away()
+  await expect.poll(mode).toBe('idle')
+})
+
 test('puts a second line on a tab only where it says something, and can drop it', async () => {
   const { page } = stash
   await page.locator('.tabs').waitFor()
@@ -350,5 +398,68 @@ test('takes a link or text dragged from another app onto a tab', async () => {
   expect(readFileSync(note.absolutePath, 'utf8')).toBe('Call Ada\nabout the invoice')
   expect(readFileSync(link.absolutePath, 'utf8')).toContain(`URL=${url}`)
   await page.evaluate((ids) => window.stash.removeFiles(ids), [note.id, link.id])
+  await page.evaluate(() => window.stash.edgeMode('idle'))
+})
+
+test('takes a file that exists only in the drag, like an image off a web page', async () => {
+  const { page } = stash
+  await page.evaluate(() => window.stash.setSettings({ onboardingDone: true }))
+  await page.reload()
+  await page.locator('.tabs').waitFor()
+  const shelves = await page.evaluate(() => window.stash.listShelves())
+  const work = shelves.find((s) => s.icon === 'briefcase')!
+  const files = () => page.evaluate((id) => window.stash.listFiles(id), work.id)
+  const names = async () => (await files()).map((f) => f.name).sort()
+  // A browser hands over a dragged image (or a shortcut to a dragged link)
+  // as a file without a path, next to its address.
+  const drop = async (data: Record<string, string>, file: { name: string; body: string }) => {
+    await page.evaluate(() => window.stash.edgeMode('drag'))
+    const box = (await tab(page, work.name).boundingBox())!
+    await page.evaluate(
+      ({ data, file, x, y }) => {
+        const transfer = new DataTransfer()
+        for (const [format, value] of Object.entries(data)) transfer.setData(format, value)
+        transfer.items.add(new File([file.body], file.name))
+        const at = document.elementFromPoint(x, y)!
+        for (const type of ['dragenter', 'dragover', 'drop']) {
+          at.dispatchEvent(
+            new DragEvent(type, {
+              dataTransfer: transfer,
+              clientX: x,
+              clientY: y,
+              bubbles: true,
+              cancelable: true
+            })
+          )
+        }
+      },
+      { data, file, x: box.x + box.width / 2, y: box.y + box.height / 2 }
+    )
+  }
+
+  const image = 'https://example.com/cat.png'
+  await drop(
+    { 'text/uri-list': image, 'text/html': `<img src="${image}">` },
+    { name: 'cat.png', body: 'the picture' }
+  )
+  await expect.poll(names).toEqual(['cat.png'])
+  const cat = (await files())[0]
+  expect(readFileSync(cat.absolutePath, 'utf8')).toBe('the picture')
+  // WebView2 won't pass such a file to the backend; the drop still reaches
+  // the log, so a report can tell what the app handed over.
+  const log = () => readFileSync(join(stash.userData, 'logs', 'main.log'), 'utf8')
+  await expect.poll(log).toMatch(/\[drop\] 1 file\(s\), 0 with a path; formats: .*text\/uri-list/)
+
+  // For a link, the link itself, named after its title, not the browser's shortcut.
+  const url = 'https://example.com/notes'
+  await drop(
+    { 'text/uri-list': url, 'text/html': `<a href="${url}">Meeting notes</a>` },
+    { name: 'example.com.url', body: `[InternetShortcut]\r\nURL=${url}\r\n` }
+  )
+  await expect.poll(names).toEqual(['Meeting notes.url', 'cat.png'])
+  await page.evaluate(
+    (ids) => window.stash.removeFiles(ids),
+    (await files()).map((f) => f.id)
+  )
   await page.evaluate(() => window.stash.edgeMode('idle'))
 })

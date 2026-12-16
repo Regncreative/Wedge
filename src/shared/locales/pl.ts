@@ -39,6 +39,7 @@ export const plPL: Messages = {
   sharedBadge: 'Udostępniona',
   tempShelf: 'Półka tymczasowa',
   removeAllFiles: 'Zdejmij wszystkie pliki…',
+  paste: 'Wklej',
   expiresBadge: (l) => `Tymczasowa · ${l}`,
 
   filterImages: 'Obrazy',

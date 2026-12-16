@@ -90,6 +90,8 @@ export interface StashApi {
   ) => Promise<{ kind: 'files' | 'image' | 'link' | 'text' | 'empty'; added: number }>
   /** Save a dropped link or text in Wedge's clips folder, as Ctrl+V would; add it with addFiles. */
   saveClip: (text: string, title?: string) => Promise<{ path: string; kind: 'link' | 'text' }>
+  /** Save a dropped file that has no path (it exists only in the drag) in the clips folder; add it with addFiles. */
+  saveDroppedFile: (name: string, bytes: Uint8Array) => Promise<string>
 
   // Shelves
   listShelves: () => Promise<Shelf[]>
@@ -214,6 +216,10 @@ export const api: StashApi = {
   startDragZip: (ids, name) => invoke('start_drag_zip', { ids, name }),
   pasteClipboard: (shelfId) => invoke('paste_clipboard', { shelfId: shelfId ?? null }),
   saveClip: (text, title) => invoke('save_clip', { text, title: title ?? null }),
+  saveDroppedFile: (name, bytes) =>
+    invoke('save_dropped_file', bytes, {
+      headers: { 'x-file-name': encodeURIComponent(name) }
+    }),
 
   listShelves: () => invoke('list_shelves'),
   createShelf: (input) => invoke('create_shelf', { input }),

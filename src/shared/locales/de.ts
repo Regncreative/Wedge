@@ -32,6 +32,7 @@ export const de: Messages = {
   sharedBadge: 'Geteilt',
   tempShelf: 'Temporäres Regal',
   removeAllFiles: 'Alle Dateien entfernen…',
+  paste: 'Einfügen',
   expiresBadge: (l) => `Temporär · ${l}`,
 
   filterImages: 'Bilder',

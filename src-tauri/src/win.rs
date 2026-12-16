@@ -108,6 +108,19 @@ pub fn primary_button_down() -> bool {
     true
 }
 
+/// Esc is held down right now. Asked only while the tabs are out for a
+/// hover (see `panel::watch_escape`).
+#[cfg(windows)]
+pub fn escape_down() -> bool {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_ESCAPE};
+    unsafe { (GetAsyncKeyState(VK_ESCAPE.0 as i32) as u16 & 0x8000) != 0 }
+}
+
+#[cfg(not(windows))]
+pub fn escape_down() -> bool {
+    false
+}
+
 /// A file that is only a placeholder for one in the cloud (OneDrive,
 /// Google Drive, Dropbox online-only): reading it would download it.
 #[cfg(windows)]

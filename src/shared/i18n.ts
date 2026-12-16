@@ -43,6 +43,7 @@ export type Messages = {
   sharedBadge: string
   tempShelf: string
   removeAllFiles: string
+  paste: string
   expiresBadge: (label: string) => string
 
   // Filters

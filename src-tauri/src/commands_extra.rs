@@ -347,7 +347,7 @@ pub async fn pick_folder(app: AppHandle) -> CmdResult<Option<String>> {
 
 // ── Clipboard ─────────────────────────────────────────────
 
-fn clips_dir(state: &AppState) -> PathBuf {
+pub(crate) fn clips_dir(state: &AppState) -> PathBuf {
     state.data_dir.join("clips")
 }
 
@@ -469,6 +469,122 @@ pub fn save_clip(
         path: path.to_string_lossy().into_owned(),
         kind,
     })
+}
+
+/// Bigger than this, a file that exists only in a drag isn't taken.
+const MAX_DROPPED_BYTES: usize = 256 * 1024 * 1024;
+
+/// Undo the page's `encodeURIComponent`, which fits a file name in a header.
+fn percent_decode(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        let hex = b
+            .get(i + 1..i + 3)
+            .and_then(|h| std::str::from_utf8(h).ok())
+            .filter(|h| h.chars().all(|c| c.is_ascii_hexdigit()))
+            .and_then(|h| u8::from_str_radix(h, 16).ok());
+        match (b[i], hex) {
+            (b'%', Some(byte)) => {
+                out.push(byte);
+                i += 3;
+            }
+            (c, _) => {
+                out.push(c);
+                i += 1;
+            }
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// A name for a file that came without a path: its stem, cleaned like a
+/// clip's name, and its extension, if it has a plausible one.
+fn dropped_name(name: &str) -> (String, String) {
+    let name = name.rsplit(['/', '\\']).next().unwrap_or_default();
+    let (stem, ext) = match name.rsplit_once('.') {
+        Some((stem, ext))
+            if !stem.is_empty()
+                && (1..=10).contains(&ext.len())
+                && ext.chars().all(|c| c.is_ascii_alphanumeric()) =>
+        {
+            (stem, ext)
+        }
+        _ => (name, ""),
+    };
+    (clip_name(stem, "dropped"), ext.to_ascii_lowercase())
+}
+
+/// A file that exists only in a drag, like an image dragged off a web page
+/// or out of a chat app (#59): the page reads its bytes and they're saved
+/// in the clips folder, like a pasted image; the page then adds the file
+/// like a dropped one. Its name comes percent-encoded in `x-file-name`.
+#[tauri::command]
+pub async fn save_dropped_file(
+    state: State<'_, AppState>,
+    request: tauri::ipc::Request<'_>,
+) -> CmdResult<String> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err("expected the file's bytes".into());
+    };
+    if bytes.is_empty() {
+        return Err("empty file".into());
+    }
+    if bytes.len() > MAX_DROPPED_BYTES {
+        return Err("file too large".into());
+    }
+    let name = request
+        .headers()
+        .get("x-file-name")
+        .and_then(|v| v.to_str().ok())
+        .map(percent_decode)
+        .unwrap_or_default();
+    let (stem, ext) = dropped_name(&name);
+    let dir = clips_dir(&state);
+    std::fs::create_dir_all(&dir).map_err(err)?;
+    let dest = actions::unique_path(&dir, &stem, &ext);
+    std::fs::write(&dest, bytes).map_err(err)?;
+    Ok(dest.to_string_lossy().into_owned())
+}
+
+/// Whether `path` is inside `dir` (both resolved, so short 8.3 names and
+/// letter case don't matter).
+fn inside(path: &Path, dir: &Path) -> bool {
+    match (std::fs::canonicalize(dir), std::fs::canonicalize(path)) {
+        (Ok(dir), Ok(path)) => path.starts_with(dir),
+        _ => false,
+    }
+}
+
+/// A dropped file from the temp folder (a browser's copy of a dragged
+/// image, a file dragged out of a ZIP in File Explorer) disappears once
+/// that app tidies up, and its card with it: keep a copy in the clips
+/// folder instead (#59). Anything else, or a copy that fails, stays as is.
+pub fn keep_if_temporary(state: &AppState, path: String) -> String {
+    keep_if_inside(state, path, &std::env::temp_dir())
+}
+
+fn keep_if_inside(state: &AppState, path: String, temp: &Path) -> String {
+    let p = Path::new(&path);
+    if !p.is_file() || !inside(p, temp) {
+        return path;
+    }
+    let part = |s: Option<&std::ffi::OsStr>| s.map(|s| s.to_string_lossy().into_owned());
+    let stem = part(p.file_stem()).unwrap_or_else(|| "dropped".into());
+    let ext = part(p.extension()).unwrap_or_default();
+    let dir = clips_dir(state);
+    let copied = std::fs::create_dir_all(&dir).and_then(|_| {
+        let dest = actions::unique_path(&dir, &stem, &ext);
+        std::fs::copy(p, &dest).map(|_| dest)
+    });
+    match copied {
+        Ok(dest) => dest.to_string_lossy().into_owned(),
+        Err(e) => {
+            log::warn!("[drop] keeping a file from the temp folder: {e}");
+            path
+        }
+    }
 }
 
 /// Ctrl+V in the panel: files copied in Explorer, an image (e.g. "Copy image"
@@ -630,5 +746,59 @@ mod tests {
         assert_eq!(odd.file_name().unwrap(), "note.txt");
         let (dots, _) = write_clip(dir.path(), "Wait...", None).unwrap();
         assert_eq!(dots.file_name().unwrap(), "Wait.txt");
+    }
+
+    #[test]
+    fn names_files_that_came_without_a_path() {
+        assert_eq!(percent_decode("F%C3%B6to%20(1).PNG"), "Föto (1).PNG");
+        // Not an escape: left as it is.
+        assert_eq!(percent_decode("100%_done%2"), "100%_done%2");
+
+        let name = |s: &str| dropped_name(s);
+        assert_eq!(name("Föto (1).PNG"), ("Föto (1)".into(), "png".into()));
+        assert_eq!(
+            name("Meeting notes.url"),
+            ("Meeting notes".into(), "url".into())
+        );
+        // Only the last part of a path, and nothing Windows forbids.
+        assert_eq!(
+            name(r"..\..\evil:name?.txt"),
+            ("evilname".into(), "txt".into())
+        );
+        // No real extension, or no name at all.
+        assert_eq!(
+            name("archive.tar gz"),
+            ("archive.tar gz".into(), String::new())
+        );
+        assert_eq!(name(".hidden"), (".hidden".into(), String::new()));
+        assert_eq!(name(""), ("dropped".into(), String::new()));
+    }
+
+    #[test]
+    fn keeps_a_copy_of_dropped_files_from_the_temp_folder() {
+        use crate::models::Language;
+        let data = tempfile::tempdir().unwrap();
+        let state = AppState::new(
+            db::open_in_memory(Language::En).unwrap(),
+            data.path().to_path_buf(),
+            Language::En,
+        );
+        // Stands in for the temp folder.
+        let temp = tempfile::tempdir().unwrap();
+        let image = temp.path().join("image.png");
+        std::fs::write(&image, b"png").unwrap();
+        let kept = keep_if_inside(&state, image.to_string_lossy().into_owned(), temp.path());
+        assert!(Path::new(&kept).starts_with(clips_dir(&state)));
+        assert_eq!(Path::new(&kept).file_name().unwrap(), "image.png");
+        assert_eq!(std::fs::read(&kept).unwrap(), b"png");
+        assert!(is_owned(&state, &kept));
+
+        // A file anywhere else, or one that isn't there, stays as it is.
+        let elsewhere = data.path().join("report.pdf");
+        std::fs::write(&elsewhere, b"%PDF").unwrap();
+        let path = elsewhere.to_string_lossy().into_owned();
+        assert_eq!(keep_if_inside(&state, path.clone(), temp.path()), path);
+        let gone = temp.path().join("gone.png").to_string_lossy().into_owned();
+        assert_eq!(keep_if_inside(&state, gone.clone(), temp.path()), gone);
     }
 }

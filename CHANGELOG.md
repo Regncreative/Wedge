@@ -5,6 +5,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- "Paste" in a shelf's menu, for those who'd rather use the mouse than Ctrl+V: right-click a tab, or the empty part of an open shelf ([#60](https://github.com/Regncreative/Wedge/issues/60)).
+- Esc puts away tabs that came out because the mouse touched the edge, even while another app has the keyboard; the key still reaches that app ([#61](https://github.com/Regncreative/Wedge/issues/61)). For two seconds after, touching the edge leaves them in.
+
+### Fixed
+- An image dragged from a web page or a chat app (Edge, Discord) didn't land on a shelf: it comes as a file that exists only in the drag, and Wedge waited for a path that never came ([#59](https://github.com/Regncreative/Wedge/issues/59)). Wedge now saves such a file itself, and if it can't be read, keeps the drag's link or text instead.
+- Files dropped from a temporary folder, like a file dragged out of a ZIP in File Explorer, vanished from their shelf once the app that made them tidied up. Wedge keeps a copy of them in its own folder.
+- On the page that sends files from a phone, a long file name squeezed the status next to it, which broke in the middle of the word.
+- Two Italian messages read wrong with a single file or shelf, like "1 file importati in 1 scaffali".
+
+### Changed
+- Right after tabs that came out on a hover tuck back in, they come out again only if the cursor stays at the edge for half a second, so moving to a scroll bar there doesn't bring them back out.
+- Wedge's log notes what each drop carried, which helps when a drop from some app does nothing.
+- Italian wording, by [@TyKolt](https://github.com/TyKolt): the welcome screen, the Pocket, shared shelves and Settings read more naturally, for example "Non fissare più" instead of "Sblocca" and "Automazioni" for the third tab of Settings ([#46](https://github.com/Regncreative/Wedge/issues/46)).
+- Libraries brought up to date, among them Tauri and the one that reads the database.
+
 ## [2.1.4] - 2026-10-24
 
 ### Added

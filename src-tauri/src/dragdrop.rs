@@ -8,10 +8,15 @@
 //! `chrome.webview.postMessageWithAdditionalObjects("stash-drop:<json>")`;
 //! WebView2 turns them into `ICoreWebView2File`s that carry the real path.
 //! The paths go back to the page as a `stash-drop-paths` event with the
-//! same JSON, so the page knows where the files were dropped.
+//! same JSON, one per file in the order sent, empty for a file that has
+//! none: one that exists only in the drag, like an image off a web page,
+//! which the page then reads itself (#59). Every drop gets an answer, so
+//! the page also sends drops without files, for the log.
 
 use serde::Serialize;
 use tauri::{Emitter, EventTarget, Manager, WebviewWindow};
+
+use crate::state::AppState;
 
 pub const MESSAGE_PREFIX: &str = "stash-drop:";
 pub const EVENT: &str = "stash-drop-paths";
@@ -29,6 +34,34 @@ fn parse(message: &str) -> Option<serde_json::Value> {
     serde_json::from_str(json).ok()
 }
 
+/// The drag's formats as the page listed them, for the log: what an app
+/// hands over is the first thing to know when a drop from it does nothing.
+/// They come from that app, so only a few, short and plain.
+fn formats(info: &serde_json::Value) -> String {
+    let list: Vec<String> = info
+        .get("types")
+        .and_then(|t| t.as_array())
+        .map(|types| {
+            types
+                .iter()
+                .filter_map(|t| t.as_str())
+                .take(12)
+                .map(|t| {
+                    t.chars()
+                        .filter(|c| c.is_ascii_alphanumeric() || "/+-._ ".contains(*c))
+                        .take(60)
+                        .collect()
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    if list.is_empty() {
+        "none".into()
+    } else {
+        list.join(", ")
+    }
+}
+
 /// Let `window` receive file drops. Call once per window, after creating it.
 pub fn attach(window: &WebviewWindow) {
     #[cfg(windows)]
@@ -37,11 +70,36 @@ pub fn attach(window: &WebviewWindow) {
         let app = window.app_handle().clone();
         let result = window.with_webview(move |pw| {
             if let Err(e) = imp::listen(pw.controller(), move |info, paths| {
-                let _ = app.emit_to(
-                    EventTarget::webview_window(&label),
-                    EVENT,
-                    Dropped { info, paths },
-                );
+                let (app, label) = (app.clone(), label.clone());
+                // Copying a file out of the temp folder can take a while.
+                std::thread::spawn(move || {
+                    let state = app.state::<AppState>();
+                    let found = paths.iter().filter(|p| !p.is_empty()).count();
+                    // Files that exist only in the drag come without objects.
+                    let held = info
+                        .get("files")
+                        .and_then(|n| n.as_u64())
+                        .map_or(paths.len(), |n| (n as usize).max(paths.len()));
+                    let paths: Vec<String> = paths
+                        .into_iter()
+                        .map(|p| {
+                            if p.is_empty() {
+                                p
+                            } else {
+                                crate::commands_extra::keep_if_temporary(&state, p)
+                            }
+                        })
+                        .collect();
+                    log::info!(
+                        "[drop] {held} file(s), {found} with a path; formats: {}",
+                        formats(&info)
+                    );
+                    let _ = app.emit_to(
+                        EventTarget::webview_window(&label),
+                        EVENT,
+                        Dropped { info, paths },
+                    );
+                });
             }) {
                 log::error!("drop handler: {e}");
             }
@@ -86,9 +144,7 @@ mod imp {
                     Ok(args) => paths(&args),
                     Err(_) => Vec::new(),
                 };
-                if !paths.is_empty() {
-                    on_drop(info, paths);
-                }
+                on_drop(info, paths);
                 Ok(())
             }));
             let mut token = 0i64;
@@ -97,7 +153,8 @@ mod imp {
         Ok(())
     }
 
-    /// Paths of the `File` / `FileSystemHandle` objects sent with the message.
+    /// Paths of the `File` / `FileSystemHandle` objects sent with the
+    /// message, in order; empty for one without a path.
     unsafe fn paths(args: &ICoreWebView2WebMessageReceivedEventArgs2) -> Vec<String> {
         let mut out = Vec::new();
         let Ok(objects) = (unsafe { args.AdditionalObjects() }) else {
@@ -109,6 +166,7 @@ mod imp {
         }
         for i in 0..count {
             let Ok(object) = (unsafe { objects.GetValueAtIndex(i) }) else {
+                out.push(String::new());
                 continue;
             };
             let mut raw = PWSTR::null();
@@ -119,12 +177,7 @@ mod imp {
             } else {
                 false
             };
-            if ok {
-                let path = take_pwstr(raw);
-                if !path.is_empty() && !out.contains(&path) {
-                    out.push(path);
-                }
-            }
+            out.push(if ok { take_pwstr(raw) } else { String::new() });
         }
         out
     }
@@ -142,5 +195,14 @@ mod tests {
         );
         assert_eq!(parse(r#"{"cmd":"list_files"}"#), None);
         assert_eq!(parse("stash-drop:not json"), None);
+    }
+
+    #[test]
+    fn logs_a_drags_formats_short_and_plain() {
+        let info = serde_json::json!({ "types": ["Files", "text/uri-list", "x\r\n[evil] line"] });
+        assert_eq!(formats(&info), "Files, text/uri-list, xevil line");
+        let many = serde_json::json!({ "types": vec!["a"; 30] });
+        assert_eq!(formats(&many).split(", ").count(), 12);
+        assert_eq!(formats(&serde_json::json!({})), "none");
     }
 }

@@ -4,7 +4,7 @@ import { Tabs } from './components/tabs'
 import { Drawer } from './components/drawer'
 import { ContextMenu } from './components/context-menu'
 import { AddShelfMenu, ShelfMenu } from './components/shelf-menu'
-import { addDroppedText, addPaths } from './lib/file-actions'
+import { addDroppedText, addPaths, pasteInto } from './lib/file-actions'
 import { shelfAt } from './lib/file-drop'
 import { connectEdge, useEdge } from './lib/edge'
 import { useStashStore } from './stores/stash-store'
@@ -17,6 +17,14 @@ const AFTER_DROP_MS = 900
  * way to the other one; there they come out only if it stays this long (#44).
  */
 const BORDER_DWELL_MS = 180
+/**
+ * For a while after hover tabs tuck in, a hover brings them back only if the
+ * cursor stays: the cursor was just near the edge, likely on its way to a
+ * scroll bar or a window border there (#61). Longer than the tuck-in, while
+ * the tabs' wide area still catches the cursor.
+ */
+const REHOVER_MS = 1500
+const REHOVER_DWELL_MS = 500
 
 export default function App() {
   const t = useT()
@@ -28,6 +36,8 @@ export default function App() {
   const autoHide = useStashStore((s) => s.settings?.edgeAutoHide === true)
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const dwellTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  /** Until then a hover has to stay (REHOVER_DWELL_MS). */
+  const rehoverUntil = useRef(0)
 
   useEffect(() => {
     void init()
@@ -45,6 +55,7 @@ export default function App() {
   /** Back to the tucked-in tabs, unless the drawer is open. */
   const tuckIn = () => {
     const edge = useEdge.getState()
+    if (edge.mode === 'peek') rehoverUntil.current = Date.now() + REHOVER_MS
     if (edge.mode === 'drag' || edge.mode === 'peek') edge.request('idle')
   }
 
@@ -55,13 +66,13 @@ export default function App() {
       window.stash.onFileDrop((event) => {
         const store = useStashStore.getState()
         const edge = useEdge.getState()
-        const dropped = (x: number, y: number) => {
+        // `shelf` is the tab or shelf under the drop when it happened: a file
+        // read from the drag (#59) lands after the tabs may have tucked in.
+        const dropped = (shelf: string | null) => {
           store.setDropActive(false)
           edge.setTarget(null)
           const target =
-            shelfAt(x, y) ??
-            (edge.mode === 'open' ? store.activeShelfId : null) ??
-            store.dropShelfId()
+            shelf ?? (edge.mode === 'open' ? store.activeShelfId : null) ?? store.dropShelfId()
           if (target) edge.flash(target)
           if (edge.mode === 'drag') later(tuckIn, AFTER_DROP_MS)
           return target
@@ -86,10 +97,10 @@ export default function App() {
             edge.setTarget(event.shelfId)
             break
           case 'drop':
-            void addPaths(event.paths, dropped(event.x, event.y))
+            void addPaths(event.paths, dropped(event.shelf))
             break
           case 'drop-text':
-            void addDroppedText(event.text, event.title, dropped(event.x, event.y))
+            void addDroppedText(event.text, event.title, dropped(event.shelf))
             break
         }
       }),
@@ -162,21 +173,11 @@ export default function App() {
       }
       if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'v' || typing) return
       e.preventDefault()
-      const { dropShelfId, refresh, showToast } = useStashStore.getState()
-      const res = await window.stash.pasteClipboard(dropShelfId())
-      await refresh()
-      const messages = {
-        files: t.pastedFiles(res.added),
-        image: t.pastedImage,
-        link: t.pastedLink,
-        text: t.pastedText,
-        empty: t.clipboardEmpty
-      }
-      showToast(res.added === 0 && res.kind === 'files' ? t.alreadyOnShelf : messages[res.kind])
+      await pasteInto(useStashStore.getState().dropShelfId())
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [t])
+  }, [])
 
   useEffect(() => {
     const store = () => useStashStore.getState()
@@ -214,14 +215,20 @@ export default function App() {
       data-hide={autoHide || undefined}
       onPointerEnter={() => {
         cancelLater()
+        const edge = useEdge.getState()
+        // Esc just put them away (#61).
+        if (Date.now() < edge.quietUntil) return
         const peek = () => {
           dwellTimer.current = null
-          if (useEdge.getState().mode === 'idle') useEdge.getState().request('peek')
+          const now = useEdge.getState()
+          if (now.mode === 'idle' && Date.now() >= now.quietUntil) now.request('peek')
         }
-        if (!useEdge.getState().inner) peek()
-        else if (useEdge.getState().mode === 'idle') {
-          dwellTimer.current = setTimeout(peek, BORDER_DWELL_MS)
-        }
+        const dwell = Math.max(
+          edge.inner ? BORDER_DWELL_MS : 0,
+          Date.now() < rehoverUntil.current ? REHOVER_DWELL_MS : 0
+        )
+        if (dwell === 0) peek()
+        else if (edge.mode === 'idle') dwellTimer.current = setTimeout(peek, dwell)
       }}
       onPointerLeave={() => {
         if (dwellTimer.current) clearTimeout(dwellTimer.current)

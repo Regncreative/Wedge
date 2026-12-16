@@ -2,6 +2,7 @@ import type { DragEvent } from 'react'
 import {
   Archive,
   BrushCleaning,
+  ClipboardPaste,
   Clock,
   ExternalLink,
   FolderOpen,
@@ -16,7 +17,7 @@ import {
 import { SHELF_ICONS } from './file-icon'
 import { Menu, type MenuEntry } from './menu'
 import { dragOut } from '@/lib/file-drop'
-import { removeFiles } from '@/lib/file-actions'
+import { pasteInto, removeFiles } from '@/lib/file-actions'
 import { useStashStore } from '@/stores/stash-store'
 import { useT } from '@/lib/i18n'
 import type { ShelfColorName, ShelfIconName } from '@shared/i18n'
@@ -77,9 +78,12 @@ export function ShelfMenu() {
   }
 
   const items: MenuEntry[] = [
+    // Ctrl+V for the mouse (#60): files, an image, a link or text.
+    { label: t.paste, icon: ClipboardPaste, action: () => pasteInto(shelf.id) },
     {
       label: t.renameShelf,
       icon: Pencil,
+      separated: true,
       action: async () => {
         const next = await askPrompt({
           title: t.renameShelf,

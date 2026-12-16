@@ -221,7 +221,18 @@ function ShelfPane() {
         </label>
       </header>
       {pocket && !searching && own.length > 1 && <PocketBundle files={own} />}
-      <FileView />
+      <div
+        className="flex min-h-0 flex-1 flex-col"
+        // Right-click beside the cards: the shelf's menu, Paste first (#60).
+        // A card has a menu of its own.
+        onContextMenu={(e) => {
+          if (e.defaultPrevented) return
+          e.preventDefault()
+          openShelfMenu(e.clientX, e.clientY, shelf.id)
+        }}
+      >
+        <FileView />
+      </div>
     </>
   )
 }

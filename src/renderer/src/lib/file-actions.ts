@@ -62,6 +62,25 @@ export async function addDroppedText(
   }
 }
 
+/**
+ * What's on the clipboard onto a shelf: Ctrl+V, or "Paste" in a shelf's
+ * menu for those who'd rather use the mouse (#60).
+ */
+export async function pasteInto(shelfId: string | null): Promise<void> {
+  const t = messages()
+  const { refresh, showToast } = useStashStore.getState()
+  const res = await window.stash.pasteClipboard(shelfId)
+  await refresh()
+  const done = {
+    files: t.pastedFiles(res.added),
+    image: t.pastedImage,
+    link: t.pastedLink,
+    text: t.pastedText,
+    empty: t.clipboardEmpty
+  }
+  showToast(res.added === 0 && res.kind === 'files' ? t.alreadyOnShelf : done[res.kind])
+}
+
 /** Remove files from their shelves, after confirming. Shared files go to the Recycle Bin. */
 export async function removeFiles(ids: string[]): Promise<void> {
   if (ids.length === 0) return

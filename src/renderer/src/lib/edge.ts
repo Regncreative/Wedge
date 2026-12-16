@@ -17,6 +17,8 @@ interface EdgeStore {
   dragging: boolean
   /** The tabs sit on a border between two displays (src-tauri/src/panel.rs). */
   inner: boolean
+  /** Esc just put the hover tabs away: a hover doesn't bring them out before this (ms). */
+  quietUntil: number
   /** Shelf tab under the pointer during a drag. */
   target: string | null
   setTarget: (id: string | null) => void
@@ -29,6 +31,8 @@ interface EdgeStore {
 
 /** How long the tabs and drawer take to tuck in (styles/globals.css). */
 const SHRINK_MS = 440
+/** After Esc puts the hover tabs away, how long hovering leaves them in (#61). */
+const DISMISSED_MS = 2000
 const SIZE: Record<EdgeMode, number> = { idle: 0, peek: 1, drag: 2, open: 3 }
 
 let shrinkTimer: ReturnType<typeof setTimeout> | null = null
@@ -45,6 +49,7 @@ export const useEdge = create<EdgeStore>((set, get) => ({
   side: 'right',
   dragging: false,
   inner: false,
+  quietUntil: 0,
   target: null,
   setTarget: (id) => {
     if (get().target !== id) set({ target: id })
@@ -102,6 +107,13 @@ export function connectEdge(): () => void {
   )
   void window.stash.edgeInner().then((inner) => useEdge.setState({ inner }))
   offs.push(listen<boolean>('edge-inner', ({ payload }) => useEdge.setState({ inner: payload })))
+  // Esc while the tabs were out for a hover (#61; the backend watches the key).
+  offs.push(
+    listen('edge-dismissed', () => {
+      useEdge.setState({ quietUntil: Date.now() + DISMISSED_MS })
+      if (useEdge.getState().mode === 'peek') useEdge.getState().request('idle')
+    })
+  )
   return () => {
     for (const off of offs) void off.then((fn) => fn())
   }

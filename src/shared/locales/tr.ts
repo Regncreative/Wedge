@@ -30,6 +30,7 @@ export const tr: Messages = {
   sharedBadge: 'Paylaşılan',
   tempShelf: 'Geçici raf',
   removeAllFiles: 'Tüm dosyaları kaldır…',
+  paste: 'Yapıştır',
   expiresBadge: (l) => `Geçici · ${l}`,
 
   filterImages: 'Görsel',

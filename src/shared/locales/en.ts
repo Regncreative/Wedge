@@ -30,6 +30,7 @@ export const en: Messages = {
   sharedBadge: 'Shared',
   tempShelf: 'Temporary shelf',
   removeAllFiles: 'Remove all files…',
+  paste: 'Paste',
   expiresBadge: (l) => `Temporary · ${l}`,
 
   filterImages: 'Images',

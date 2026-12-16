@@ -239,6 +239,42 @@ test('Ctrl+V adds a copied link to the shelf', async () => {
   }
 })
 
+test('Paste in a shelf menu, from its tab or beside the cards', async () => {
+  const { page } = stash
+  await addAndShow(page, {})
+  const first = (await page.evaluate(() => window.stash.listShelves()))[0]
+  const names = () =>
+    page.evaluate((id) => window.stash.listFiles(id).then((fs) => fs.map((f) => f.name)), first.id)
+  const paste = page.getByRole('menuitem', { name: ui('Yapıştır', 'Paste') })
+  const ps = (cmd: string) =>
+    execFileSync('powershell.exe', ['-NoProfile', '-Command', cmd], { encoding: 'utf8' })
+  let previous = ''
+  try {
+    previous = ps('Get-Clipboard -Raw')
+  } catch {
+    previous = ''
+  }
+  try {
+    ps("Set-Clipboard -Value 'Buy milk'")
+    await tab(page, first.name).click({ ...TAB_END, button: 'right' })
+    await paste.click()
+    await expect.poll(names).toContain('Buy milk.txt')
+
+    // Right-click on the empty part of the open shelf: the same menu.
+    ps("Set-Clipboard -Value 'https://www.example.com/docs'")
+    await showShelf(page, first.name)
+    const list = (await page.getByRole('listbox').boundingBox())!
+    await page.mouse.click(list.x + list.width / 2, list.y + list.height - 24, { button: 'right' })
+    await paste.click()
+    await expect.poll(names).toContain('example.com.url')
+  } finally {
+    if (previous.trim())
+      execFileSync('powershell.exe', ['-NoProfile', '-Command', 'Set-Clipboard -Value $input'], {
+        input: previous
+      })
+  }
+})
+
 test('a pasted file follows a Pasted rule, like pasted text does', async () => {
   const { page } = stash
   await addAndShow(page, {})

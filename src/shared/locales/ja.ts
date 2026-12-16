@@ -30,6 +30,7 @@ export const ja: Messages = {
   sharedBadge: '共有',
   tempShelf: '一時的な棚',
   removeAllFiles: 'すべてのファイルを外す…',
+  paste: '貼り付け',
   expiresBadge: (l) => `一時的 · ${l}`,
 
   filterImages: '画像',

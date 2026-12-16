@@ -44,6 +44,7 @@ export const ru: Messages = {
   sharedBadge: 'Общая',
   tempShelf: 'Временная полка',
   removeAllFiles: 'Убрать все файлы…',
+  paste: 'Вставить',
   expiresBadge: (l) => `Временная · ${l}`,
   filterImages: 'Изображения',
   filterVideos: 'Видео',

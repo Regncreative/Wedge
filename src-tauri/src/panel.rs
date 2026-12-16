@@ -474,11 +474,46 @@ pub fn set_mode(app: &AppHandle, mode: Mode) {
     }
     place(app, now);
     let _ = app.emit_to(LABEL, "edge-mode", now);
+    if mode == Mode::Peek {
+        watch_escape(app);
+    }
     if before.mode != Mode::Open && mode == Mode::Open {
         let _ = app.emit("panel-shown", ());
     } else if before.mode == Mode::Open && mode != Mode::Open {
         let _ = app.emit("panel-hidden", ());
     }
+}
+
+/// While the tabs are out for a hover, Esc puts them away (#61). A hover
+/// never takes the keyboard, so the key goes to the app in front as usual;
+/// only its state is read, every 30 ms, and only in this mode. The page
+/// tucks the tabs in (`edge-dismissed`) and keeps them in for a moment.
+fn watch_escape(app: &AppHandle) {
+    static WATCHING: AtomicBool = AtomicBool::new(false);
+    if WATCHING.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        // A press already under way when the tabs came out doesn't count.
+        let mut was_down = crate::win::escape_down();
+        let mut pressed = false;
+        while state().mode == Mode::Peek {
+            std::thread::sleep(Duration::from_millis(30));
+            let down = crate::win::escape_down();
+            if down && !was_down && state().mode == Mode::Peek {
+                let _ = app.emit_to(LABEL, "edge-dismissed", ());
+                pressed = true;
+                break;
+            }
+            was_down = down;
+        }
+        WATCHING.store(false, Ordering::SeqCst);
+        // The tabs may have come out again just as this stopped watching.
+        if !pressed && state().mode == Mode::Peek {
+            watch_escape(&app);
+        }
+    });
 }
 
 /// Open the drawer and give it the keyboard (tray, hotkey, second launch).
