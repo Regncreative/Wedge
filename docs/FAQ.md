@@ -19,7 +19,7 @@ Those are your shelves. The moment you start dragging files (from Explorer, the 
 
 The tabs step aside while a full-screen app (a game, a video, a presentation) is running. Move them to another edge or position, or turn them off, in *Settings → Appearance → Where the shelves live*.
 
-Wedge notices a drag by the picture Windows shows next to the cursor while dragging; it doesn't read your mouse or keyboard. A few apps drag without that picture; for those, touch the stripes at the edge and the tabs come out.
+Wedge notices a drag by the picture Windows shows next to the cursor while dragging; it doesn't need to watch your mouse or keyboard for that. A few apps drag without that picture; for those, touch the stripes at the edge and the tabs come out.
 
 ### What is the Pocket?
 The pale tab at the top. Drop files there from different folders, then drag them all out together from the pocket's drawer. Files you drag out of the pocket into another app leave the pocket by themselves.

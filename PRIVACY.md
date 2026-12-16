@@ -1,6 +1,6 @@
 # Privacy
 
-_Last updated: 2026-10-14 (Wedge 2.0)_
+_Last updated: 2026-12-16 (Wedge 2.1.5)_
 
 Wedge is a local app. It has no account, no analytics and no telemetry.
 
@@ -24,7 +24,7 @@ With *Automatic shelves* on, Wedge notices new files in your **Downloads** and *
 
 If you link a **shared shelf**, Wedge also watches that folder (only its top level) so files added there show up on the shelf.
 
-Wedge doesn't read your keyboard or mouse outside its own windows. To slide the shelf tabs out when you start dragging files, it watches for the picture Windows shows next to the cursor during a drag (a window named `SysDragImage`) to appear and disappear. It learns only that a drag started or ended, never what is dragged or where. When you drag files out of Wedge, it checks that the mouse button is still held before handing the drag to Windows.
+Wedge doesn't record your keyboard or mouse. To slide the shelf tabs out when you start dragging files, it watches for the picture Windows shows next to the cursor during a drag (a window named `SysDragImage`) to appear and disappear. It learns only that a drag started or ended, never what is dragged or where. When you drag files out of Wedge, it checks that the mouse button is still held before handing the drag to Windows. With *the display with the mouse* picked in Settings, it checks which display the cursor is on, so the tabs can move there. While the tabs are out because the mouse touched the edge, it checks whether Esc is held down, so Esc can put them away; it looks at no other key, and Esc still reaches the app you're using.
 
 ## Network access
 
